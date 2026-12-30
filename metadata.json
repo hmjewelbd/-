@@ -1,0 +1,6 @@
+{
+  "name": "কোরআন শিখি",
+  "description": "সহিহ বাংলা উচ্চারণ, শব্দে শব্দে অর্থ, মাখরাজ, নূরানী কায়েদা, তাজবীদ ও মজার কুইজ সহ সম্পূর্ণ কোরআন শেখার অ্যাপ।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
