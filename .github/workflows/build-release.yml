@@ -20,18 +20,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
           cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Ensure Gradle wrapper is executable
-        run: chmod +x ./gradlew
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Ensure Gradle wrapper is present and executable
+        run: |
+          if [ ! -f "./gradlew" ] || [ ! -f "gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "Gradle wrapper not found in repository; bootstrapping Gradle 9.3.1..."
+            curl -fsSL https://services.gradle.org/distributions/gradle-9.3.1-bin.zip -o /tmp/gradle.zip
+            unzip -q /tmp/gradle.zip -d /tmp
+            /tmp/gradle-9.3.1/bin/gradle wrapper --gradle-version 9.3.1
+            rm -rf /tmp/gradle.zip /tmp/gradle-9.3.1
+          fi
+          chmod +x ./gradlew
 
       - name: Check signing secrets
         id: signing
@@ -69,14 +80,14 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk "QuranShikhi-release.apk"
           echo "APK_PATH=QuranShikhi-release.apk" >> "$GITHUB_ENV"
 
       - name: Build Installable APK (Debug Signed)
         if: steps.signing.outputs.has_release_key != 'true'
         run: |
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --no-daemon --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk "QuranShikhi.apk"
           echo "APK_PATH=QuranShikhi.apk" >> "$GITHUB_ENV"
 
