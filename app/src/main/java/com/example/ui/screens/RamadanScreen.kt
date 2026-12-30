@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.rounded.AlarmOn
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.UserPrefs
@@ -70,7 +71,8 @@ import com.example.ramadan.PrayerTimeCalculator
 import com.example.ramadan.RamadanDaySchedule
 import com.example.ramadan.RamadanRepository
 import com.example.ui.components.toBengaliDigits
-import com.example.ui.theme.LocalSemanticColors
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -86,10 +88,8 @@ fun RamadanScreen(
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val city = remember(userPrefs.selectedCityId) { RamadanRepository.getCity(userPrefs.selectedCityId) }
-  val todayTimes = remember(city) { PrayerTimeCalculator.getTodayTimes(city) }
+  var todayTimes by remember(city) { mutableStateOf(PrayerTimeCalculator.getTodayTimes(city)) }
   var schedule by remember(city) { mutableStateOf(PrayerTimeCalculator.generateOfflineRamadanSchedule(city)) }
-  var isSyncing by remember { mutableStateOf(false) }
-  var syncStatusBn by remember { mutableStateOf("${city.nameBn} • ইসলামিক ফাউন্ডেশন পদ্ধতি") }
   var isAzanCached by remember { mutableStateOf(AzanAlarmScheduler.hasCachedAzan(context)) }
   var isCachingAzan by remember { mutableStateOf(false) }
   var isTestingAzan by remember { mutableStateOf(false) }
@@ -107,18 +107,26 @@ fun RamadanScreen(
     }
   }
 
-  // Automatic silent API sync when city changes
+  // Silent background auto-sync for selected city (invisible to the user)
   LaunchedEffect(city) {
-    isSyncing = true
-    val remote = PrayerTimeCalculator.fetchRamadanFromApi(city, hijriYear = 1448)
-    if (remote != null && remote.isNotEmpty()) {
-      schedule = remote
-      syncStatusBn = "অনলাইন সময়সূচী সিঙ্ক সম্পন্ন (${city.nameBn} • রমজান ১৪৪৮)"
-    } else {
-      schedule = PrayerTimeCalculator.generateOfflineRamadanSchedule(city)
-      syncStatusBn = "${city.nameBn} • নিখুঁত স্থানীয় হিসাব (ইসলামিক ফাউন্ডেশন পদ্ধতি)"
+    coroutineScope {
+      val todayDeferred = async { PrayerTimeCalculator.fetchTodayTimesFromApi(city) }
+      val scheduleDeferred = async { PrayerTimeCalculator.fetchRamadanFromApi(city) }
+      todayDeferred.await()?.let { syncedToday ->
+        todayTimes = syncedToday
+        if (userPrefs.sehriAlarmEnabled) {
+          AzanAlarmScheduler.scheduleSehriAlarm(context, city, userPrefs.sehriMinutesBefore)
+        }
+        if (userPrefs.iftarAlarmEnabled) {
+          AzanAlarmScheduler.scheduleIftarAlarm(context, city)
+        }
+      }
+      scheduleDeferred.await()?.let { syncedSchedule ->
+        if (syncedSchedule.isNotEmpty()) {
+          schedule = syncedSchedule
+        }
+      }
     }
-    isSyncing = false
   }
 
   val (nextEventLabel, countdownBn) = remember(nowMillis, todayTimes) {
@@ -141,8 +149,6 @@ fun RamadanScreen(
     val fmt = "${h.toBengaliDigits().padStart(2, '০')}:${m.toBengaliDigits().padStart(2, '০')}:${s.toBengaliDigits().padStart(2, '০')}"
     diffMs.first to fmt
   }
-
-  val semantic = LocalSemanticColors.current
 
   val visibleSchedule = remember(schedule, selectedAshra) {
     when (selectedAshra) {
@@ -383,14 +389,46 @@ fun RamadanScreen(
               )
             }
 
-            // Minutes before selector
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Minutes before selector — equal-width single-line buttons that never break vertically
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
               listOf(10, 15, 30).forEach { mins ->
-                FilterChip(
-                  selected = userPrefs.sehriMinutesBefore == mins,
+                val isSelected = userPrefs.sehriMinutesBefore == mins
+                Surface(
                   onClick = { onChangeSehriMinutes(mins) },
-                  label = { Text("${mins.toBengaliDigits()} মিনিট আগে") },
-                )
+                  shape = RoundedCornerShape(12.dp),
+                  color = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                  border = BorderStroke(
+                    width = if (isSelected) 1.5.dp else 1.dp,
+                    color = if (isSelected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant,
+                  ),
+                  modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("sehri_mins_$mins"),
+                ) {
+                  Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                      .fillMaxWidth()
+                      .padding(horizontal = 4.dp, vertical = 10.dp),
+                  ) {
+                    Text(
+                      text = "${mins.toBengaliDigits()} মিনিট আগে",
+                      style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        fontSize = 12.sp,
+                      ),
+                      color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                      maxLines = 1,
+                      softWrap = false,
+                      overflow = TextOverflow.Ellipsis,
+                      textAlign = TextAlign.Center,
+                    )
+                  }
+                }
               }
             }
 
@@ -452,8 +490,10 @@ fun RamadanScreen(
                   containerColor = if (isTestingAzan) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 ),
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                 modifier = Modifier
                   .weight(1f)
+                  .defaultMinSize(minHeight = 48.dp)
                   .testTag("test_azan_button"),
               ) {
                 Icon(
@@ -461,8 +501,13 @@ fun RamadanScreen(
                   contentDescription = null,
                   modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(6.dp))
-                Text(if (isTestingAzan) "আযান বন্ধ" else "আযান শুনুন")
+                Spacer(Modifier.width(4.dp))
+                Text(
+                  text = if (isTestingAzan) "আযান বন্ধ" else "আযান শুনুন",
+                  maxLines = 1,
+                  softWrap = false,
+                  overflow = TextOverflow.Ellipsis,
+                )
               }
 
               OutlinedButton(
@@ -474,13 +519,21 @@ fun RamadanScreen(
                   }
                 },
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                 enabled = !isCachingAzan,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                  .weight(1f)
+                  .defaultMinSize(minHeight = 48.dp),
               ) {
                 if (isCachingAzan) {
                   CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                 } else {
-                  Text(if (isAzanCached) "অফলাইন সংরক্ষিত ✓" else "আযান সংরক্ষণ")
+                  Text(
+                    text = if (isAzanCached) "অফলাইন সংরক্ষিত ✓" else "আযান সংরক্ষণ",
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                  )
                 }
               }
             }
@@ -516,35 +569,13 @@ fun RamadanScreen(
         }
       }
 
-      // 30-Day Ramadan Timetable Header & Ashra Filter
+      // 30-Day Ramadan Timetable Header & Ashra Filter (sync remains completely invisible)
       item {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "৩০ দিনের রমজান সময়সূচী (${city.nameBn})",
-              style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-              text = syncStatusBn,
-              style = MaterialTheme.typography.labelSmall,
-              color = if (syncStatusBn.contains("সিঙ্ক")) semantic.success else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-          if (isSyncing) {
-            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-          } else {
-            Icon(
-              imageVector = Icons.Rounded.Refresh,
-              contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
-              modifier = Modifier.size(18.dp),
-            )
-          }
-        }
+        Text(
+          text = "৩০ দিনের রমজান সময়সূচী (${city.nameBn})",
+          style = MaterialTheme.typography.titleMedium,
+          color = MaterialTheme.colorScheme.onBackground,
+        )
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(listOf("সব", "রহমত", "মাগফিরাত", "নাজাত")) { ashra ->

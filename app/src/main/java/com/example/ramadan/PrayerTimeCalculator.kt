@@ -1,5 +1,7 @@
 package com.example.ramadan
 
+import android.icu.util.IslamicCalendar
+import android.icu.util.ULocale
 import com.example.ui.components.toBengaliDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -8,22 +10,24 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Calendar
 import java.util.TimeZone
-import kotlin.math.abs
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
-import kotlin.math.tan
 
 /**
  * Pure Kotlin astronomical prayer time engine calibrated for Bangladesh (UTC+6,
- * Karachi/Islamic Foundation method: Fajr 18°, Maghrib 0.833° solar depression).
- * Also supports live sync from Aladhan API when internet is available.
+ * Karachi/Islamic Foundation method: Fajr 18°, Maghrib 0.833° solar depression
+ * with standard Bangladesh Ihtiyat: Sehri -3 min before Fajr, Iftar +1 min after sunset).
+ * Also performs silent live coordinate-based sync from Aladhan API when online.
  */
 object PrayerTimeCalculator {
   private val bdTz = TimeZone.getTimeZone("Asia/Dhaka")
+  private val bdIcuTz = android.icu.util.TimeZone.getTimeZone("Asia/Dhaka")
+  private val syncedTodayCache = ConcurrentHashMap<String, DayClock>()
 
   private val bnMonths = arrayOf(
     "জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন",
@@ -33,7 +37,14 @@ object PrayerTimeCalculator {
     "রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি",
   )
 
-  data class DayClock(val sehriHour: Int, val sehriMin: Int, val fajrHour: Int, val fajrMin: Int, val iftarHour: Int, val iftarMin: Int)
+  data class DayClock(
+    val sehriHour: Int,
+    val sehriMin: Int,
+    val fajrHour: Int,
+    val fajrMin: Int,
+    val iftarHour: Int,
+    val iftarMin: Int,
+  )
 
   fun calculateForDate(city: BangladeshCity, year: Int, monthZeroBased: Int, dayOfMonth: Int): DayClock {
     val jd = julianDate(year, monthZeroBased + 1, dayOfMonth)
@@ -46,24 +57,45 @@ object PrayerTimeCalculator {
     val e = 23.439 - 0.00000036 * d
     val ra = atan2Deg(cosDeg(e) * sinDeg(l), cosDeg(l)) / 15.0
     val decl = asinDeg(sinDeg(e) * sinDeg(l))
-    val eqTime = fixHour(q / 15.0 - fixHour(ra))
+    val rawEq = q / 15.0 - fixHour(ra)
+    val eqTime = when {
+      rawEq > 12.0 -> rawEq - 24.0
+      rawEq < -12.0 -> rawEq + 24.0
+      else -> rawEq
+    }
     val noon = fixHour(12.0 + tzOffset - city.longitude / 15.0 - eqTime)
 
     val fajrAngle = 18.0
-    val maghribAngle = 0.833 // standard sunrise/sunset horizon refraction
+    val maghribAngle = 0.833 // standard horizon sunset with atmospheric refraction
 
     val fajrTime = noon - sunAngleTime(fajrAngle, city.latitude, decl)
     val maghribTime = noon + sunAngleTime(maghribAngle, city.latitude, decl)
 
     val (fH, fM) = toHourMin(fajrTime)
-    // Safe buffer: Sahri last time is 2 minutes before Fajr start (standard BD Islamic Foundation احتياط)
-    var sTotal = fH * 60 + fM - 2
+    // Islamic Foundation Bangladesh Ihtiyat: Sehri ends 3 minutes before Fajr start
+    var sTotal = fH * 60 + fM - 3
     if (sTotal < 0) sTotal += 1440
     val sH = sTotal / 60
     val sM = sTotal % 60
 
-    val (mH, mM) = toHourMin(maghribTime)
+    val (sunsetH, sunsetM) = toHourMin(maghribTime)
+    // Islamic Foundation Bangladesh Ihtiyat: Iftar begins 1 minute after true sunset
+    val mTotal = (sunsetH * 60 + sunsetM + 1) % 1440
+    val mH = mTotal / 60
+    val mM = mTotal % 60
+
     return DayClock(sH, sM, fH, fM, mH, mM)
+  }
+
+  fun getTodayClock(city: BangladeshCity): DayClock {
+    syncedTodayCache[city.id]?.let { return it }
+    val cal = Calendar.getInstance(bdTz)
+    return calculateForDate(
+      city,
+      cal.get(Calendar.YEAR),
+      cal.get(Calendar.MONTH),
+      cal.get(Calendar.DAY_OF_MONTH),
+    )
   }
 
   fun getTodayTimes(city: BangladeshCity): TodayFastTimes {
@@ -71,7 +103,7 @@ object PrayerTimeCalculator {
     val y = cal.get(Calendar.YEAR)
     val m = cal.get(Calendar.MONTH)
     val d = cal.get(Calendar.DAY_OF_MONTH)
-    val clock = calculateForDate(city, y, m, d)
+    val clock = getTodayClock(city)
 
     val sehriCal = Calendar.getInstance(bdTz).apply {
       set(y, m, d, clock.sehriHour, clock.sehriMin, 0)
@@ -88,19 +120,45 @@ object PrayerTimeCalculator {
       iftarTimeBn = formatTimeBn(clock.iftarHour, clock.iftarMin),
       sehriEpochMillis = sehriCal.timeInMillis,
       iftarEpochMillis = iftarCal.timeInMillis,
-      sourceNoteBn = "${city.nameBn} • ইসলামিক ফাউন্ডেশন পদ্ধতি (UTC+৬)",
+      sourceNoteBn = "${city.nameBn} • স্থানীয় সময়",
     )
   }
 
+  fun getActiveRamadanHijriYear(): Int {
+    return try {
+      val ic = IslamicCalendar(bdIcuTz, ULocale("en@calendar=islamic-umalqura"))
+      val hYear = ic.get(IslamicCalendar.YEAR)
+      val hMonth = ic.get(IslamicCalendar.MONTH)
+      if (hMonth > IslamicCalendar.RAMADAN) hYear + 1 else hYear
+    } catch (_: Exception) {
+      1448
+    }
+  }
+
   /**
-   * Generates a complete 30-day Ramadan 1448 AH timetable (starts Feb 8, 2027) locally
-   * using exact solar astronomy so it is always accurate even completely offline.
+   * Generates a complete 30-day Ramadan timetable for the current or upcoming Hijri year
+   * using exact solar astronomy so it is always accurate even offline.
    */
   fun generateOfflineRamadanSchedule(city: BangladeshCity): List<RamadanDaySchedule> {
-    val startCal = Calendar.getInstance(bdTz).apply {
-      set(2027, Calendar.FEBRUARY, 8, 0, 0, 0)
-      set(Calendar.MILLISECOND, 0)
+    val startCal = try {
+      val hijriYear = getActiveRamadanHijriYear()
+      val ic = IslamicCalendar(bdIcuTz, ULocale("en@calendar=islamic-umalqura"))
+      ic.set(hijriYear, IslamicCalendar.RAMADAN, 1, 0, 0, 0)
+      val millis = ic.timeInMillis
+      Calendar.getInstance(bdTz).apply {
+        timeInMillis = millis
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+      }
+    } catch (_: Exception) {
+      Calendar.getInstance(bdTz).apply {
+        set(2027, Calendar.FEBRUARY, 8, 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+      }
     }
+
     val todayCal = Calendar.getInstance(bdTz)
     val todayIso = String.format(
       "%04d-%02d-%02d",
@@ -143,14 +201,82 @@ object PrayerTimeCalculator {
   }
 
   /**
-   * Attempts live sync of Ramadan 1448 AH (month 9) timings from Aladhan public API.
-   * Returns null gracefully on any network issue so offline astronomical times remain active.
+   * Silently syncs today's exact Sehri & Iftar times by city coordinates from Aladhan API.
    */
-  suspend fun fetchRamadanFromApi(city: BangladeshCity, hijriYear: Int = 1448): List<RamadanDaySchedule>? =
+  suspend fun fetchTodayTimesFromApi(city: BangladeshCity): TodayFastTimes? =
     withContext(Dispatchers.IO) {
       var conn: HttpURLConnection? = null
       try {
-        val urlStr = "https://api.aladhan.com/v1/hijriCalendarByCity/$hijriYear/9?city=${city.apiCityName}&country=Bangladesh&method=1"
+        val cal = Calendar.getInstance(bdTz)
+        val y = cal.get(Calendar.YEAR)
+        val m = cal.get(Calendar.MONTH)
+        val d = cal.get(Calendar.DAY_OF_MONTH)
+        val dateStr = String.format("%02d-%02d-%04d", d, m + 1, y)
+        val urlStr =
+          "https://api.aladhan.com/v1/timings/$dateStr?latitude=${city.latitude}&longitude=${city.longitude}&method=1&timezonestring=Asia/Dhaka"
+        conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+          connectTimeout = 6000
+          readTimeout = 6000
+          requestMethod = "GET"
+        }
+        if (conn.responseCode != 200) return@withContext null
+        val json = JSONObject(conn.inputStream.bufferedReader().readText())
+        val timings = json.optJSONObject("data")?.optJSONObject("timings") ?: return@withContext null
+
+        val fajrRaw = timings.getString("Fajr").substringBefore(" ")
+        val maghribRaw = timings.getString("Maghrib").substringBefore(" ")
+        val (fH, fM) = parseHm(fajrRaw)
+        val (sunsetH, sunsetM) = parseHm(maghribRaw)
+
+        var sTotal = fH * 60 + fM - 3
+        if (sTotal < 0) sTotal += 1440
+        val sH = sTotal / 60
+        val sM = sTotal % 60
+
+        val mTotal = (sunsetH * 60 + sunsetM + 1) % 1440
+        val mH = mTotal / 60
+        val mM = mTotal % 60
+
+        val clock = DayClock(sH, sM, fH, fM, mH, mM)
+        syncedTodayCache[city.id] = clock
+
+        val sehriCal = Calendar.getInstance(bdTz).apply {
+          set(y, m, d, sH, sM, 0)
+          set(Calendar.MILLISECOND, 0)
+        }
+        val iftarCal = Calendar.getInstance(bdTz).apply {
+          set(y, m, d, mH, mM, 0)
+          set(Calendar.MILLISECOND, 0)
+        }
+
+        TodayFastTimes(
+          sehriLastTimeBn = formatTimeBn(sH, sM),
+          fajrTimeBn = formatTimeBn(fH, fM),
+          iftarTimeBn = formatTimeBn(mH, mM),
+          sehriEpochMillis = sehriCal.timeInMillis,
+          iftarEpochMillis = iftarCal.timeInMillis,
+          sourceNoteBn = "${city.nameBn} • স্থানীয় সময়",
+        )
+      } catch (_: Exception) {
+        null
+      } finally {
+        conn?.disconnect()
+      }
+    }
+
+  /**
+   * Silently syncs the 30-day Ramadan timetable by city coordinates from Aladhan public API.
+   * Returns null gracefully on any network issue so offline astronomical times remain active.
+   */
+  suspend fun fetchRamadanFromApi(
+    city: BangladeshCity,
+    hijriYear: Int = getActiveRamadanHijriYear(),
+  ): List<RamadanDaySchedule>? =
+    withContext(Dispatchers.IO) {
+      var conn: HttpURLConnection? = null
+      try {
+        val urlStr =
+          "https://api.aladhan.com/v1/hijriCalendar/$hijriYear/9?latitude=${city.latitude}&longitude=${city.longitude}&method=1&timezonestring=Asia/Dhaka"
         conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
           connectTimeout = 6000
           readTimeout = 6000
@@ -183,12 +309,16 @@ object PrayerTimeCalculator {
           val fajrRaw = timings.getString("Fajr").substringBefore(" ")
           val maghribRaw = timings.getString("Maghrib").substringBefore(" ")
           val (fH, fM) = parseHm(fajrRaw)
-          val (mH, mM) = parseHm(maghribRaw)
+          val (sunsetH, sunsetM) = parseHm(maghribRaw)
 
-          var sTotal = fH * 60 + fM - 2
+          var sTotal = fH * 60 + fM - 3
           if (sTotal < 0) sTotal += 1440
           val sH = sTotal / 60
           val sM = sTotal % 60
+
+          val mTotal = (sunsetH * 60 + sunsetM + 1) % 1440
+          val mH = mTotal / 60
+          val mM = mTotal % 60
 
           val cur = Calendar.getInstance(bdTz).apply { set(gYear, gMonth, gDay) }
           val wDay = (cur.get(Calendar.DAY_OF_WEEK) - 1).coerceIn(0, 6)
@@ -270,7 +400,6 @@ object PrayerTimeCalculator {
 
   private fun sinDeg(d: Double) = sin(Math.toRadians(d))
   private fun cosDeg(d: Double) = cos(Math.toRadians(d))
-  private fun tanDeg(d: Double) = tan(Math.toRadians(d))
   private fun asinDeg(x: Double) = Math.toDegrees(asin(x))
   private fun acosDeg(x: Double) = Math.toDegrees(acos(x))
   private fun atan2Deg(y: Double, x: Double) = Math.toDegrees(atan2(y, x))

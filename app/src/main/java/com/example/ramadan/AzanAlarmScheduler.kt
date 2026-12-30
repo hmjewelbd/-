@@ -66,13 +66,7 @@ object AzanAlarmScheduler {
   ) {
     val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
     val tz = TimeZone.getTimeZone("Asia/Dhaka")
-    val now = Calendar.getInstance(tz)
-    val todayClock = PrayerTimeCalculator.calculateForDate(
-      city,
-      now.get(Calendar.YEAR),
-      now.get(Calendar.MONTH),
-      now.get(Calendar.DAY_OF_MONTH),
-    )
+    val todayClock = PrayerTimeCalculator.getTodayClock(city)
 
     val trigger = Calendar.getInstance(tz).apply {
       set(Calendar.HOUR_OF_DAY, todayClock.sehriHour)
@@ -112,13 +106,7 @@ object AzanAlarmScheduler {
   fun scheduleIftarAlarm(context: Context, city: BangladeshCity) {
     val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
     val tz = TimeZone.getTimeZone("Asia/Dhaka")
-    val now = Calendar.getInstance(tz)
-    val todayClock = PrayerTimeCalculator.calculateForDate(
-      city,
-      now.get(Calendar.YEAR),
-      now.get(Calendar.MONTH),
-      now.get(Calendar.DAY_OF_MONTH),
-    )
+    val todayClock = PrayerTimeCalculator.getTodayClock(city)
 
     val trigger = Calendar.getInstance(tz).apply {
       set(Calendar.HOUR_OF_DAY, todayClock.iftarHour)

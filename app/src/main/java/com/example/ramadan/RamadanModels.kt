@@ -37,9 +37,9 @@ data class TodayFastTimes(
 
 object RamadanRepository {
   val cities: List<BangladeshCity> = listOf(
+    BangladeshCity("rajshahi", "রাজশাহী", "Rajshahi", 24.3745, 88.6042),
     BangladeshCity("dhaka", "ঢাকা", "Dhaka", 23.8103, 90.4125),
     BangladeshCity("chittagong", "চট্টগ্রাম", "Chittagong", 22.3569, 91.7832),
-    BangladeshCity("rajshahi", "রাজশাহী", "Rajshahi", 24.3745, 88.6042),
     BangladeshCity("khulna", "খুলনা", "Khulna", 22.8456, 89.5403),
     BangladeshCity("sylhet", "সিলেট", "Sylhet", 24.8949, 91.8687),
     BangladeshCity("barisal", "বরিশাল", "Barisal", 22.7010, 90.3535),
