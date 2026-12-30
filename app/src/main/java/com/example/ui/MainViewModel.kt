@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.AudioPlaybackState
+import com.example.audio.LetterAudioPlayer
+import com.example.audio.LetterAudioState
 import com.example.audio.QuranAudioPlayer
 import com.example.data.BookmarkEntity
 import com.example.data.CompletedSurahEntity
@@ -18,11 +20,14 @@ import com.example.data.SurahCategory
 import com.example.data.UserPrefs
 import com.example.ramadan.AzanAlarmScheduler
 import com.example.ramadan.RamadanRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -38,6 +43,8 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
   private val dao = QuranDatabase.getInstance(app).progressDao()
   private val prefsRepo = PreferencesRepository(app)
   val audioPlayer = QuranAudioPlayer(app)
+  val letterAudioPlayer = LetterAudioPlayer(app)
+  private var sequenceJob: Job? = null
 
   private val _currentTab = MutableStateFlow(AppTab.HOME)
   val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
@@ -57,7 +64,11 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
   private val _selectedCategory = MutableStateFlow(SurahCategory.ALL)
   val selectedCategory: StateFlow<SurahCategory> = _selectedCategory.asStateFlow()
 
+  private val _isPlayingAllLetters = MutableStateFlow(false)
+  val isPlayingAllLetters: StateFlow<Boolean> = _isPlayingAllLetters.asStateFlow()
+
   val audioState: StateFlow<AudioPlaybackState> = audioPlayer.state
+  val letterAudioState: StateFlow<LetterAudioState> = letterAudioPlayer.state
 
   val userPrefs: StateFlow<UserPrefs> = prefsRepo.userPrefs.stateIn(
     scope = viewModelScope,
@@ -106,6 +117,9 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), QuranRepository.allSurahs)
 
   fun navigateTo(tab: AppTab, learnSection: Int? = null, qaidaSubTab: Int? = null) {
+    if (tab != AppTab.LEARN) {
+      stopLetterAudio()
+    }
     _activeSurahNumber.value = null
     if (learnSection != null) _learnInitialSection.value = learnSection
     if (qaidaSubTab != null) _qaidaInitialSubTab.value = qaidaSubTab
@@ -245,17 +259,84 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
   }
 
   fun togglePlayAyah(surahNumber: Int, ayahNumber: Int, globalAyahNumber: Int) {
+    stopLetterAudio()
     val key = "$surahNumber:$ayahNumber"
     audioPlayer.togglePlay(key, globalAyahNumber)
     viewModelScope.launch { prefsRepo.saveLastRead(surahNumber, ayahNumber) }
+  }
+
+  fun playLetterPronunciation(letterId: Int, toggleIfSame: Boolean = false) {
+    audioPlayer.stop()
+    cancelLetterSequence()
+    letterAudioPlayer.playLetter(letterId = letterId, toggleIfSame = toggleIfSame)
+  }
+
+  fun togglePlayAllLetters() {
+    if (_isPlayingAllLetters.value) {
+      stopLetterAudio()
+      return
+    }
+    audioPlayer.stop()
+    cancelLetterSequence()
+    _isPlayingAllLetters.value = true
+    sequenceJob = viewModelScope.launch {
+      try {
+        for (letter in QuranRepository.arabicLetters) {
+          if (!_isPlayingAllLetters.value) break
+          letterAudioPlayer.playLetter(letter.id, toggleIfSame = false)
+          letterAudioPlayer.state.first { it !is LetterAudioState.Playing }
+          if (!_isPlayingAllLetters.value) break
+          delay(380L)
+        }
+      } finally {
+        _isPlayingAllLetters.value = false
+      }
+    }
+  }
+
+  fun playHarakatPronunciation(letterId: Int, harakatIndex: Int, arabicWithHarakat: String) {
+    audioPlayer.stop()
+    cancelLetterSequence()
+    letterAudioPlayer.toggleArabicSpeech(
+      key = LetterAudioPlayer.harakatKey(letterId, harakatIndex),
+      arabicText = arabicWithHarakat,
+      fallbackLetterId = letterId,
+    )
+  }
+
+  fun playArabicExampleSpeech(key: String, arabicText: String, fallbackLetterId: Int? = null) {
+    audioPlayer.stop()
+    cancelLetterSequence()
+    letterAudioPlayer.toggleArabicSpeech(
+      key = key,
+      arabicText = arabicText,
+      fallbackLetterId = fallbackLetterId,
+    )
+  }
+
+  fun stopLetterAudio() {
+    cancelLetterSequence()
+    letterAudioPlayer.stop()
+  }
+
+  private fun cancelLetterSequence() {
+    _isPlayingAllLetters.value = false
+    sequenceJob?.cancel()
+    sequenceJob = null
   }
 
   fun clearAudioError() {
     audioPlayer.clearError()
   }
 
+  fun clearLetterAudioError() {
+    letterAudioPlayer.clearError()
+  }
+
   override fun onCleared() {
     super.onCleared()
     audioPlayer.stop()
+    cancelLetterSequence()
+    letterAudioPlayer.release()
   }
 }

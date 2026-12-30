@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,14 +26,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -62,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.audio.LetterAudioPlayer
+import com.example.audio.LetterAudioState
 import com.example.data.ArabicLetter
 import com.example.data.HarakatLesson
 import com.example.data.QuranRepository
@@ -75,7 +84,13 @@ import com.example.ui.theme.LocalSemanticColors
 fun QaidaScreen(
   initialSubTab: Int,
   learnedLetterIds: Set<Int>,
+  letterAudioState: LetterAudioState,
+  isPlayingAllLetters: Boolean,
   onToggleLetterLearned: (Int) -> Unit,
+  onPlayLetter: (Int, Boolean) -> Unit,
+  onTogglePlayAllLetters: () -> Unit,
+  onPlayHarakat: (Int, Int, String) -> Unit,
+  onPlayExampleSpeech: (String, String, Int?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var selectedSubTab by remember { mutableIntStateOf(initialSubTab) }
@@ -119,9 +134,18 @@ fun QaidaScreen(
       when (selectedSubTab) {
         0 -> LettersGridTab(
           learnedIds = learnedLetterIds,
-          onSelectLetter = { activeLetter = it },
+          letterAudioState = letterAudioState,
+          isPlayingAllLetters = isPlayingAllLetters,
+          onTogglePlayAllLetters = onTogglePlayAllLetters,
+          onSelectLetter = { letter ->
+            onPlayLetter(letter.id, false)
+            activeLetter = letter
+          },
         )
-        1 -> HarakatTab()
+        1 -> HarakatTab(
+          letterAudioState = letterAudioState,
+          onPlayExampleSpeech = onPlayExampleSpeech,
+        )
         else -> MistakesComparisonTab()
       }
     }
@@ -131,7 +155,15 @@ fun QaidaScreen(
     LetterDetailSheet(
       letter = letter,
       isLearned = letter.id in learnedLetterIds,
+      letterAudioState = letterAudioState,
       onToggleLearned = { onToggleLetterLearned(letter.id) },
+      onPlayLetter = { onPlayLetter(letter.id, true) },
+      onPlayHarakat = { harakatIndex, arabicText ->
+        onPlayHarakat(letter.id, harakatIndex, arabicText)
+      },
+      onPlayExampleWord = {
+        onPlayExampleSpeech(LetterAudioPlayer.exampleKey(letter.id), letter.exampleWordAr, letter.id)
+      },
       onDismiss = { activeLetter = null },
     )
   }
@@ -140,10 +172,14 @@ fun QaidaScreen(
 @Composable
 private fun LettersGridTab(
   learnedIds: Set<Int>,
+  letterAudioState: LetterAudioState,
+  isPlayingAllLetters: Boolean,
+  onTogglePlayAllLetters: () -> Unit,
   onSelectLetter: (ArabicLetter) -> Unit,
 ) {
   val letters = QuranRepository.arabicLetters
   val semantic = LocalSemanticColors.current
+  val playingKey = (letterAudioState as? LetterAudioState.Playing)?.key
 
   LazyVerticalGrid(
     columns = GridCells.Adaptive(minSize = 86.dp),
@@ -242,7 +278,7 @@ private fun LettersGridTab(
           }
         }
 
-        // Color Legend Pills
+        // Color Legend Pills + Play All Letters Button
         Row(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
           modifier = Modifier.fillMaxWidth(),
@@ -251,18 +287,58 @@ private fun LettersGridTab(
           LegendDot("গলার হরফ", MaterialTheme.colorScheme.tertiary)
           LegendDot("শেখা শেষ", semantic.success)
         }
+
+        FilledTonalButton(
+          onClick = onTogglePlayAllLetters,
+          colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = if (isPlayingAllLetters) {
+              MaterialTheme.colorScheme.errorContainer
+            } else {
+              MaterialTheme.colorScheme.primaryContainer
+            },
+            contentColor = if (isPlayingAllLetters) {
+              MaterialTheme.colorScheme.onErrorContainer
+            } else {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            },
+          ),
+          shape = RoundedCornerShape(14.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag("play_all_letters_button"),
+        ) {
+          Icon(
+            imageVector = if (isPlayingAllLetters) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+          )
+          Spacer(Modifier.width(8.dp))
+          Text(
+            text = if (isPlayingAllLetters) {
+              "সব হরফ শোনা বন্ধ করুন"
+            } else {
+              "সবগুলো হরফের শুদ্ধ উচ্চারণ ধারাবাহিকভাবে শুনুন"
+            },
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+          )
+        }
       }
     }
 
     items(letters, key = { it.id }) { letter ->
       val isLearned = letter.id in learnedIds
+      val isThisPlaying = playingKey == LetterAudioPlayer.letterKey(letter.id)
       val borderColor = when {
+        isThisPlaying -> MaterialTheme.colorScheme.primary
         isLearned -> semantic.success
         letter.isHeavy -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.6f)
         letter.isThroat -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
         else -> MaterialTheme.colorScheme.outlineVariant
       }
       val bgColor = when {
+        isThisPlaying -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
         isLearned -> semantic.successContainer.copy(alpha = 0.5f)
         letter.isHeavy -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
         letter.isThroat -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
@@ -273,12 +349,25 @@ private fun LettersGridTab(
         onClick = { onSelectLetter(letter) },
         shape = RoundedCornerShape(18.dp),
         color = bgColor,
-        border = BorderStroke(if (isLearned) 1.5.dp else 1.dp, borderColor),
+        border = BorderStroke(if (isThisPlaying) 2.dp else if (isLearned) 1.5.dp else 1.dp, borderColor),
         modifier = Modifier
           .aspectRatio(0.92f)
           .testTag("letter_card_${letter.id}"),
       ) {
         Box(modifier = Modifier.fillMaxSize()) {
+          Icon(
+            imageVector = if (isThisPlaying) Icons.Rounded.GraphicEq else Icons.AutoMirrored.Rounded.VolumeUp,
+            contentDescription = null,
+            tint = if (isThisPlaying) {
+              MaterialTheme.colorScheme.primary
+            } else {
+              MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+            },
+            modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(6.dp)
+              .size(15.dp),
+          )
           if (isLearned) {
             Icon(
               imageVector = Icons.Rounded.CheckCircle,
@@ -352,11 +441,19 @@ private fun LegendDot(label: String, color: Color) {
 private fun LetterDetailSheet(
   letter: ArabicLetter,
   isLearned: Boolean,
+  letterAudioState: LetterAudioState,
   onToggleLearned: () -> Unit,
+  onPlayLetter: () -> Unit,
+  onPlayHarakat: (Int, String) -> Unit,
+  onPlayExampleWord: () -> Unit,
   onDismiss: () -> Unit,
 ) {
   var selectedHarakat by remember { mutableIntStateOf(0) } // 0 = zabar, 1 = zer, 2 = pesh
   val semantic = LocalSemanticColors.current
+  val playingKey = (letterAudioState as? LetterAudioState.Playing)?.key
+  val isLetterPlaying = playingKey == LetterAudioPlayer.letterKey(letter.id)
+  val isHarakatPlaying = playingKey == LetterAudioPlayer.harakatKey(letter.id, selectedHarakat)
+  val isExamplePlaying = playingKey == LetterAudioPlayer.exampleKey(letter.id)
 
   val displayArabicWithHarakat = when (selectedHarakat) {
     0 -> "${letter.symbol}َ"
@@ -378,7 +475,7 @@ private fun LetterDetailSheet(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-      // Big Letter Display with interactive Harakat
+      // Big Letter Display with interactive Harakat & Sound
       Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
@@ -395,11 +492,63 @@ private fun LetterDetailSheet(
             lineHeight = 82.sp,
             color = MaterialTheme.colorScheme.primary,
           )
-          Text(
-            text = "${letter.nameBn}  →  “$displaySound”",
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+          ) {
+            Text(
+              text = "${letter.nameBn}  →  “$displaySound”",
+              style = MaterialTheme.typography.titleLarge,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+              onClick = { onPlayHarakat(selectedHarakat, displayArabicWithHarakat) },
+              colors = IconButtonDefaults.iconButtonColors(
+                contentColor = if (isHarakatPlaying) {
+                  MaterialTheme.colorScheme.error
+                } else {
+                  MaterialTheme.colorScheme.primary
+                },
+              ),
+              modifier = Modifier.testTag("play_harakat_sound_button"),
+            ) {
+              Icon(
+                imageVector = if (isHarakatPlaying) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = "হরকতসহ উচ্চারণ শুনুন",
+              )
+            }
+          }
+          Spacer(Modifier.height(6.dp))
+          Button(
+            onClick = onPlayLetter,
+            colors = ButtonDefaults.buttonColors(
+              containerColor = if (isLetterPlaying) {
+                MaterialTheme.colorScheme.error
+              } else {
+                MaterialTheme.colorScheme.primary
+              },
+            ),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+              .defaultMinSize(minHeight = 48.dp)
+              .testTag("play_letter_sound_button"),
+          ) {
+            Icon(
+              imageVector = if (isLetterPlaying) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+              contentDescription = null,
+              modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+              text = if (isLetterPlaying) {
+                "উচ্চারণ বন্ধ করুন"
+              } else {
+                "হরফের শুদ্ধ উচ্চারণ শুনুন"
+              },
+              maxLines = 1,
+            )
+          }
           Spacer(Modifier.height(8.dp))
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -502,12 +651,34 @@ private fun LetterDetailSheet(
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           Text("কোরআনের উদাহরণ", style = MaterialTheme.typography.labelSmall)
-          Text(
-            text = letter.exampleWordAr,
-            fontFamily = ArabicFontFamily,
-            fontSize = 28.sp,
-            color = MaterialTheme.colorScheme.primary,
-          )
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+          ) {
+            Text(
+              text = letter.exampleWordAr,
+              fontFamily = ArabicFontFamily,
+              fontSize = 28.sp,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+              onClick = onPlayExampleWord,
+              colors = IconButtonDefaults.iconButtonColors(
+                contentColor = if (isExamplePlaying) {
+                  MaterialTheme.colorScheme.error
+                } else {
+                  MaterialTheme.colorScheme.primary
+                },
+              ),
+              modifier = Modifier.testTag("play_example_word_button"),
+            ) {
+              Icon(
+                imageVector = if (isExamplePlaying) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = "কোরআনের উদাহরণ শুনুন",
+              )
+            }
+          }
           Text(
             text = "উচ্চারণ: ${letter.exampleWordBn} • অর্থ: ${letter.exampleMeaningBn}",
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -548,7 +719,11 @@ private fun TagPill(text: String, bg: Color, fg: Color) {
 }
 
 @Composable
-private fun HarakatTab() {
+private fun HarakatTab(
+  letterAudioState: LetterAudioState,
+  onPlayExampleSpeech: (String, String, Int?) -> Unit,
+) {
+  val playingKey = (letterAudioState as? LetterAudioState.Playing)?.key
   LazyColumn(
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -568,7 +743,12 @@ private fun HarakatTab() {
     }
 
     items(QuranRepository.harakatLessons, key = { it.id }) { lesson ->
-      HarakatCard(lesson = lesson)
+      val lessonKey = LetterAudioPlayer.lessonKey(lesson.id)
+      HarakatCard(
+        lesson = lesson,
+        isPlaying = playingKey == lessonKey,
+        onPlayExample = { onPlayExampleSpeech(lessonKey, lesson.exampleAr, null) },
+      )
     }
 
     item { Spacer(Modifier.height(12.dp)) }
@@ -576,7 +756,11 @@ private fun HarakatTab() {
 }
 
 @Composable
-private fun HarakatCard(lesson: HarakatLesson) {
+private fun HarakatCard(
+  lesson: HarakatLesson,
+  isPlaying: Boolean,
+  onPlayExample: () -> Unit,
+) {
   val semantic = LocalSemanticColors.current
   Surface(
     shape = RoundedCornerShape(20.dp),
@@ -631,14 +815,36 @@ private fun HarakatCard(lesson: HarakatLesson) {
             .padding(12.dp),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Text(
-            text = lesson.exampleAr,
-            fontFamily = ArabicFontFamily,
-            fontSize = 26.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.End,
+          Row(
             modifier = Modifier.fillMaxWidth(),
-          )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            IconButton(
+              onClick = onPlayExample,
+              colors = IconButtonDefaults.iconButtonColors(
+                contentColor = if (isPlaying) {
+                  MaterialTheme.colorScheme.error
+                } else {
+                  MaterialTheme.colorScheme.primary
+                },
+              ),
+              modifier = Modifier.testTag("play_harakat_lesson_${lesson.id}"),
+            ) {
+              Icon(
+                imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
+                contentDescription = "উদাহরণের উচ্চারণ শুনুন",
+              )
+            }
+            Text(
+              text = lesson.exampleAr,
+              fontFamily = ArabicFontFamily,
+              fontSize = 26.sp,
+              color = MaterialTheme.colorScheme.onSurface,
+              textAlign = TextAlign.End,
+              modifier = Modifier.weight(1f),
+            )
+          }
           Text(
             text = "✅ সহিহ উচ্চারণ: ${lesson.exampleSahihBn}",
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),

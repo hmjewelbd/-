@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.audio.AudioPlaybackState
+import com.example.audio.LetterAudioState
 import com.example.data.QuranRepository
 import com.example.ui.AppTab
 import com.example.ui.MainViewModel
@@ -111,6 +112,8 @@ fun QuranShikhiApp(
   val completedSurahs by vm.completedSurahs.collectAsStateWithLifecycle()
   val quizScores by vm.quizScores.collectAsStateWithLifecycle()
   val audioState by vm.audioState.collectAsStateWithLifecycle()
+  val letterAudioState by vm.letterAudioState.collectAsStateWithLifecycle()
+  val isPlayingAllLetters by vm.isPlayingAllLetters.collectAsStateWithLifecycle()
 
   val snackbarHostState = remember { SnackbarHostState() }
 
@@ -119,6 +122,14 @@ fun QuranShikhiApp(
     if (err != null) {
       snackbarHostState.showSnackbar(err.messageBn)
       vm.clearAudioError()
+    }
+  }
+
+  LaunchedEffect(letterAudioState) {
+    val err = letterAudioState as? LetterAudioState.Error
+    if (err != null) {
+      snackbarHostState.showSnackbar(err.messageBn)
+      vm.clearLetterAudioError()
     }
   }
 
@@ -262,8 +273,14 @@ fun QuranShikhiApp(
                   qaidaSubTab = qaidaInitialSubTab,
                   learnedLetterIds = learnedLetters,
                   quizScores = quizScores,
+                  letterAudioState = letterAudioState,
+                  isPlayingAllLetters = isPlayingAllLetters,
                   onToggleLetterLearned = vm::toggleLetterLearned,
                   onSaveQuizScore = vm::saveQuizScore,
+                  onPlayLetter = vm::playLetterPronunciation,
+                  onTogglePlayAllLetters = vm::togglePlayAllLetters,
+                  onPlayHarakat = vm::playHarakatPronunciation,
+                  onPlayExampleSpeech = vm::playArabicExampleSpeech,
                 )
               }
             }

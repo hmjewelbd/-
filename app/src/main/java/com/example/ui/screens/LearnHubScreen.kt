@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.example.audio.LetterAudioState
 import com.example.data.QuizCategory
 import com.example.data.QuizScoreEntity
 
@@ -27,8 +28,14 @@ fun LearnHubScreen(
   qaidaSubTab: Int,
   learnedLetterIds: Set<Int>,
   quizScores: Map<String, QuizScoreEntity>,
+  letterAudioState: LetterAudioState,
+  isPlayingAllLetters: Boolean,
   onToggleLetterLearned: (Int) -> Unit,
   onSaveQuizScore: (QuizCategory, Int, Int) -> Unit,
+  onPlayLetter: (Int, Boolean) -> Unit,
+  onTogglePlayAllLetters: () -> Unit,
+  onPlayHarakat: (Int, Int, String) -> Unit,
+  onPlayExampleSpeech: (String, String, Int?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var selectedSection by remember { mutableIntStateOf(initialSection) }
@@ -57,7 +64,13 @@ fun LearnHubScreen(
       0 -> QaidaScreen(
         initialSubTab = qaidaSubTab,
         learnedLetterIds = learnedLetterIds,
+        letterAudioState = letterAudioState,
+        isPlayingAllLetters = isPlayingAllLetters,
         onToggleLetterLearned = onToggleLetterLearned,
+        onPlayLetter = onPlayLetter,
+        onTogglePlayAllLetters = onTogglePlayAllLetters,
+        onPlayHarakat = onPlayHarakat,
+        onPlayExampleSpeech = onPlayExampleSpeech,
         modifier = Modifier.weight(1f),
       )
       1 -> TajweedScreen(modifier = Modifier.weight(1f))
