@@ -18,12 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Quiz
-import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material.icons.outlined.Mosque
+import androidx.compose.material.icons.outlined.NightsStay
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Quiz
-import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Mosque
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,11 +52,11 @@ import com.example.ui.AppTab
 import com.example.ui.MainViewModel
 import com.example.ui.components.PlayingBannerChip
 import com.example.ui.screens.HomeScreen
-import com.example.ui.screens.QaidaScreen
-import com.example.ui.screens.QuizScreen
+import com.example.ui.screens.LearnHubScreen
+import com.example.ui.screens.NamazScreen
+import com.example.ui.screens.RamadanScreen
 import com.example.ui.screens.SurahListScreen
 import com.example.ui.screens.SurahReaderScreen
-import com.example.ui.screens.TajweedScreen
 import com.example.ui.theme.QuranShikhiTheme
 
 class MainActivity : ComponentActivity() {
@@ -88,9 +88,9 @@ private data class NavDestinationItem(
 private val navItems = listOf(
   NavDestinationItem(AppTab.HOME, Icons.Rounded.Home, Icons.Outlined.Home),
   NavDestinationItem(AppTab.QURAN, Icons.AutoMirrored.Rounded.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
-  NavDestinationItem(AppTab.QAIDA, Icons.Rounded.RecordVoiceOver, Icons.Outlined.RecordVoiceOver),
-  NavDestinationItem(AppTab.TAJWEED, Icons.Rounded.School, Icons.Outlined.School),
-  NavDestinationItem(AppTab.QUIZ, Icons.Rounded.Quiz, Icons.Outlined.Quiz),
+  NavDestinationItem(AppTab.NAMAZ, Icons.Rounded.Mosque, Icons.Outlined.Mosque),
+  NavDestinationItem(AppTab.RAMADAN, Icons.Rounded.NightsStay, Icons.Outlined.NightsStay),
+  NavDestinationItem(AppTab.LEARN, Icons.Rounded.School, Icons.Outlined.School),
 )
 
 @Composable
@@ -100,6 +100,7 @@ fun QuranShikhiApp(
 ) {
   val currentTab by vm.currentTab.collectAsStateWithLifecycle()
   val activeSurahNumber by vm.activeSurahNumber.collectAsStateWithLifecycle()
+  val learnInitialSection by vm.learnInitialSection.collectAsStateWithLifecycle()
   val qaidaInitialSubTab by vm.qaidaInitialSubTab.collectAsStateWithLifecycle()
   val filteredSurahs by vm.filteredSurahs.collectAsStateWithLifecycle()
   val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
@@ -248,15 +249,21 @@ fun QuranShikhiApp(
                   onSelectCategory = vm::selectSurahCategory,
                   onOpenSurah = vm::openSurah,
                 )
-                AppTab.QAIDA -> QaidaScreen(
-                  initialSubTab = qaidaInitialSubTab,
-                  learnedLetterIds = learnedLetters,
-                  onToggleLetterLearned = vm::toggleLetterLearned,
+                AppTab.NAMAZ -> NamazScreen()
+                AppTab.RAMADAN -> RamadanScreen(
+                  userPrefs = userPrefs,
+                  onSelectCity = vm::selectCity,
+                  onToggleSehriAlarm = vm::toggleSehriAlarm,
+                  onToggleIftarAlarm = vm::toggleIftarAlarm,
+                  onChangeSehriMinutes = vm::setSehriMinutesBefore,
                 )
-                AppTab.TAJWEED -> TajweedScreen()
-                AppTab.QUIZ -> QuizScreen(
+                AppTab.LEARN -> LearnHubScreen(
+                  initialSection = learnInitialSection,
+                  qaidaSubTab = qaidaInitialSubTab,
+                  learnedLetterIds = learnedLetters,
                   quizScores = quizScores,
-                  onSaveScore = vm::saveQuizScore,
+                  onToggleLetterLearned = vm::toggleLetterLearned,
+                  onSaveQuizScore = vm::saveQuizScore,
                 )
               }
             }

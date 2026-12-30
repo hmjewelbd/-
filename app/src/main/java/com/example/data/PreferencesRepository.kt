@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,6 +20,10 @@ data class UserPrefs(
   val showWordByWord: Boolean = false,
   val isDarkMode: Boolean = false,
   val useSystemTheme: Boolean = true,
+  val selectedCityId: String = "dhaka",
+  val sehriAlarmEnabled: Boolean = false,
+  val iftarAlarmEnabled: Boolean = false,
+  val sehriMinutesBefore: Int = 15,
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -30,6 +35,10 @@ class PreferencesRepository(private val context: Context) {
     val SHOW_WORD_BY_WORD = booleanPreferencesKey("show_word_by_word")
     val IS_DARK_MODE = booleanPreferencesKey("is_dark_mode")
     val USE_SYSTEM_THEME = booleanPreferencesKey("use_system_theme")
+    val SELECTED_CITY_ID = stringPreferencesKey("selected_city_id")
+    val SEHRI_ALARM_ENABLED = booleanPreferencesKey("sehri_alarm_enabled")
+    val IFTAR_ALARM_ENABLED = booleanPreferencesKey("iftar_alarm_enabled")
+    val SEHRI_MINUTES_BEFORE = intPreferencesKey("sehri_minutes_before")
   }
 
   val userPrefs: Flow<UserPrefs> = context.userPrefsDataStore.data.map { prefs ->
@@ -41,6 +50,10 @@ class PreferencesRepository(private val context: Context) {
       showWordByWord = prefs[Keys.SHOW_WORD_BY_WORD] ?: false,
       isDarkMode = prefs[Keys.IS_DARK_MODE] ?: false,
       useSystemTheme = prefs[Keys.USE_SYSTEM_THEME] ?: true,
+      selectedCityId = prefs[Keys.SELECTED_CITY_ID] ?: "dhaka",
+      sehriAlarmEnabled = prefs[Keys.SEHRI_ALARM_ENABLED] ?: false,
+      iftarAlarmEnabled = prefs[Keys.IFTAR_ALARM_ENABLED] ?: false,
+      sehriMinutesBefore = prefs[Keys.SEHRI_MINUTES_BEFORE] ?: 15,
     )
   }
 
@@ -68,5 +81,21 @@ class PreferencesRepository(private val context: Context) {
       it[Keys.USE_SYSTEM_THEME] = useSystem
       it[Keys.IS_DARK_MODE] = darkMode
     }
+  }
+
+  suspend fun setSelectedCity(cityId: String) {
+    context.userPrefsDataStore.edit { it[Keys.SELECTED_CITY_ID] = cityId }
+  }
+
+  suspend fun setSehriAlarm(enabled: Boolean) {
+    context.userPrefsDataStore.edit { it[Keys.SEHRI_ALARM_ENABLED] = enabled }
+  }
+
+  suspend fun setIftarAlarm(enabled: Boolean) {
+    context.userPrefsDataStore.edit { it[Keys.IFTAR_ALARM_ENABLED] = enabled }
+  }
+
+  suspend fun setSehriMinutesBefore(minutes: Int) {
+    context.userPrefsDataStore.edit { it[Keys.SEHRI_MINUTES_BEFORE] = minutes }
   }
 }

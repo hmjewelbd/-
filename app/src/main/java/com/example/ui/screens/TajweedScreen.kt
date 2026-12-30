@@ -104,12 +104,21 @@ private fun TajweedRuleCard(rule: TajweedRule) {
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
           )
         }
-        Text(
-          text = rule.arabicTitle,
-          fontFamily = ArabicFontFamily,
-          fontSize = 20.sp,
-          color = MaterialTheme.colorScheme.primary,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+          Text(
+            text = rule.arabicTitle,
+            fontFamily = ArabicFontFamily,
+            fontSize = 20.sp,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+          )
+          Text(
+            text = rule.arabicTitleMeaningBn,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+          )
+        }
       }
 
       Column {
@@ -173,9 +182,14 @@ private fun TajweedRuleCard(rule: TajweedRule) {
             ) {
               Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = example.sahihBn,
+                  text = "উচ্চারণ: ${example.sahihBn}",
                   style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                   color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                  text = "অর্থ: ${example.meaningBn}",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                   text = example.noteBn,

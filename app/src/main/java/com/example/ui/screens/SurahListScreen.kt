@@ -344,13 +344,21 @@ private fun SurahRowCard(
           color = MaterialTheme.colorScheme.primary,
         )
       }
-      Text(
-        text = surah.nameArabic,
-        fontFamily = ArabicFontFamily,
-        fontSize = 22.sp,
-        color = MaterialTheme.colorScheme.primary,
-        textAlign = TextAlign.End,
-      )
+      Column(horizontalAlignment = Alignment.End) {
+        Text(
+          text = surah.nameArabic,
+          fontFamily = ArabicFontFamily,
+          fontSize = 22.sp,
+          color = MaterialTheme.colorScheme.primary,
+          textAlign = TextAlign.End,
+        )
+        Text(
+          text = surah.sahihNameBn,
+          style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          textAlign = TextAlign.End,
+        )
+      }
     }
   }
 }

@@ -682,6 +682,7 @@ private fun MistakesComparisonTab() {
         sahihBn = mistake.sahihBn,
         reasonBn = mistake.reasonBn,
         categoryBn = mistake.categoryBn,
+        meaningBn = mistake.meaningBn,
       )
     }
     item { Spacer(Modifier.height(12.dp)) }

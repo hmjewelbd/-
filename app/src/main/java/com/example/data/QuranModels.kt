@@ -78,6 +78,7 @@ data class PronunciationMistake(
   val arabicText: String,
   val wrongBn: String,
   val sahihBn: String,
+  val meaningBn: String,
   val reasonBn: String,
 )
 
@@ -85,6 +86,7 @@ data class TajweedRule(
   val id: String,
   val titleBn: String,
   val arabicTitle: String,
+  val arabicTitleMeaningBn: String,
   val subtitleBn: String,
   val lettersPreview: String,
   val explanationBn: String,
@@ -95,6 +97,7 @@ data class TajweedRule(
 data class TajweedExample(
   val arabic: String,
   val sahihBn: String,
+  val meaningBn: String,
   val noteBn: String,
 )
 

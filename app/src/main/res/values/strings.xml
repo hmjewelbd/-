@@ -3,11 +3,11 @@
     <string name="app_name">কোরআন শিখি</string>
     <string name="nav_home">হোম</string>
     <string name="nav_quran">কোরআন</string>
-    <string name="nav_qaida">কায়েদা</string>
-    <string name="nav_tajweed">তাজবীদ</string>
-    <string name="nav_quiz">কুইজ</string>
+    <string name="nav_namaz">নামাজ</string>
+    <string name="nav_ramadan">রমজান</string>
+    <string name="nav_learn">শিখুন</string>
     <string name="greeting_salam">আসসালামু আলাইকুম</string>
-    <string name="greeting_subtitle">চলুন আজ সহিহ উচ্চারণে কোরআন শিখি</string>
+    <string name="greeting_subtitle">চলুন আজ সহিহ উচ্চারণে কোরআন ও নামাজ শিখি</string>
     <string name="search_surah_hint">সূরার নাম বা নম্বর লিখুন…</string>
     <string name="audio_offline_error">অডিও শুনতে ইন্টারনেট সংযোগ প্রয়োজন। অনুগ্রহ করে সংযোগ চালু করুন।</string>
 </resources>

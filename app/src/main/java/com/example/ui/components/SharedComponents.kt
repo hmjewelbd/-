@@ -115,6 +115,7 @@ fun SahihVsWrongPillCard(
   sahihBn: String,
   reasonBn: String,
   categoryBn: String? = null,
+  meaningBn: String = "",
   modifier: Modifier = Modifier,
 ) {
   val semantic = LocalSemanticColors.current
@@ -146,15 +147,24 @@ fun SahihVsWrongPillCard(
             )
           }
         }
-        Text(
-          text = arabicText,
-          fontFamily = ArabicFontFamily,
-          fontSize = 24.sp,
-          lineHeight = 36.sp,
-          color = MaterialTheme.colorScheme.primary,
-          textAlign = TextAlign.End,
-          modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+          Text(
+            text = arabicText,
+            fontFamily = ArabicFontFamily,
+            fontSize = 24.sp,
+            lineHeight = 36.sp,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+          )
+          if (meaningBn.isNotBlank()) {
+            Text(
+              text = "অর্থ: $meaningBn",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              textAlign = TextAlign.End,
+            )
+          }
+        }
       }
 
       Row(
@@ -319,9 +329,15 @@ fun BismillahHeader(modifier: Modifier = Modifier) {
       textAlign = TextAlign.Center,
     )
     Text(
-      text = "বিস্মিল্লা-হির রহ্‌মা-নির রহী-ম",
-      style = MaterialTheme.typography.labelMedium,
+      text = "উচ্চারণ: বিস্মিল্লা-হির রহ্‌মা-নির রহী-ম",
+      style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
       color = MaterialTheme.colorScheme.onPrimaryContainer,
+      textAlign = TextAlign.Center,
+    )
+    Text(
+      text = "অর্থ: পরম করুণাময়, অসীম দয়ালু আল্লাহর নামে",
+      style = MaterialTheme.typography.labelSmall,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
       textAlign = TextAlign.Center,
     )
   }

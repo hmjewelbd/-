@@ -16,6 +16,8 @@ import com.example.data.QuranRepository
 import com.example.data.Surah
 import com.example.data.SurahCategory
 import com.example.data.UserPrefs
+import com.example.ramadan.AzanAlarmScheduler
+import com.example.ramadan.RamadanRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,21 +29,24 @@ import kotlinx.coroutines.launch
 enum class AppTab(val labelBn: String) {
   HOME("হোম"),
   QURAN("কোরআন"),
-  QAIDA("কায়েদা"),
-  TAJWEED("তাজবীদ"),
-  QUIZ("কুইজ"),
+  NAMAZ("নামাজ"),
+  RAMADAN("রমজান"),
+  LEARN("শিখুন"),
 }
 
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-  private val dao = QuranDatabase.getInstance(application).progressDao()
-  private val prefsRepo = PreferencesRepository(application)
-  val audioPlayer = QuranAudioPlayer(application)
+class MainViewModel(private val app: Application) : AndroidViewModel(app) {
+  private val dao = QuranDatabase.getInstance(app).progressDao()
+  private val prefsRepo = PreferencesRepository(app)
+  val audioPlayer = QuranAudioPlayer(app)
 
   private val _currentTab = MutableStateFlow(AppTab.HOME)
   val currentTab: StateFlow<AppTab> = _currentTab.asStateFlow()
 
   private val _activeSurahNumber = MutableStateFlow<Int?>(null)
   val activeSurahNumber: StateFlow<Int?> = _activeSurahNumber.asStateFlow()
+
+  private val _learnInitialSection = MutableStateFlow(0)
+  val learnInitialSection: StateFlow<Int> = _learnInitialSection.asStateFlow()
 
   private val _qaidaInitialSubTab = MutableStateFlow(0)
   val qaidaInitialSubTab: StateFlow<Int> = _qaidaInitialSubTab.asStateFlow()
@@ -99,17 +104,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
   }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), QuranRepository.allSurahs)
 
-  fun navigateTo(tab: AppTab, qaidaSubTab: Int? = null) {
+  fun navigateTo(tab: AppTab, learnSection: Int? = null, qaidaSubTab: Int? = null) {
     _activeSurahNumber.value = null
+    if (learnSection != null) _learnInitialSection.value = learnSection
     if (qaidaSubTab != null) _qaidaInitialSubTab.value = qaidaSubTab
     _currentTab.value = tab
   }
 
   fun openSurah(surahNumber: Int) {
     _activeSurahNumber.value = surahNumber
-    viewModelScope.launch {
-      prefsRepo.saveLastRead(surahNumber, 1)
-    }
+    viewModelScope.launch { prefsRepo.saveLastRead(surahNumber, 1) }
   }
 
   fun closeSurah() {
@@ -186,6 +190,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
   fun toggleDarkMode(currentlyDark: Boolean) {
     viewModelScope.launch { prefsRepo.setThemeMode(useSystem = false, darkMode = !currentlyDark) }
+  }
+
+  fun selectCity(cityId: String) {
+    val city = RamadanRepository.getCity(cityId)
+    viewModelScope.launch {
+      prefsRepo.setSelectedCity(cityId)
+      val cur = userPrefs.value
+      if (cur.sehriAlarmEnabled) {
+        AzanAlarmScheduler.scheduleSehriAlarm(app, city, cur.sehriMinutesBefore)
+      }
+      if (cur.iftarAlarmEnabled) {
+        AzanAlarmScheduler.scheduleIftarAlarm(app, city)
+      }
+    }
+  }
+
+  fun toggleSehriAlarm(enabled: Boolean) {
+    val cur = userPrefs.value
+    val city = RamadanRepository.getCity(cur.selectedCityId)
+    viewModelScope.launch {
+      prefsRepo.setSehriAlarm(enabled)
+      if (enabled) {
+        AzanAlarmScheduler.scheduleSehriAlarm(app, city, cur.sehriMinutesBefore)
+      } else {
+        AzanAlarmScheduler.cancelSehriAlarm(app)
+      }
+    }
+  }
+
+  fun toggleIftarAlarm(enabled: Boolean) {
+    val cur = userPrefs.value
+    val city = RamadanRepository.getCity(cur.selectedCityId)
+    viewModelScope.launch {
+      prefsRepo.setIftarAlarm(enabled)
+      if (enabled) {
+        AzanAlarmScheduler.scheduleIftarAlarm(app, city)
+      } else {
+        AzanAlarmScheduler.cancelIftarAlarm(app)
+      }
+    }
+  }
+
+  fun setSehriMinutesBefore(minutes: Int) {
+    val cur = userPrefs.value
+    val city = RamadanRepository.getCity(cur.selectedCityId)
+    viewModelScope.launch {
+      prefsRepo.setSehriMinutesBefore(minutes)
+      if (cur.sehriAlarmEnabled) {
+        AzanAlarmScheduler.scheduleSehriAlarm(app, city, minutes)
+      }
+    }
   }
 
   fun togglePlayAyah(surahNumber: Int, ayahNumber: Int, globalAyahNumber: Int) {

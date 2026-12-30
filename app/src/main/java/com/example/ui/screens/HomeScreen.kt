@@ -27,10 +27,12 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Spellcheck
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -74,7 +76,7 @@ fun HomeScreen(
   audioState: AudioPlaybackState,
   onToggleTheme: () -> Unit,
   onOpenSurah: (Int) -> Unit,
-  onNavigateTab: (AppTab, Int?) -> Unit,
+  onNavigateTab: (AppTab, Int?, Int?) -> Unit,
   onPlayAyah: (Int, Int, Int) -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -145,16 +147,24 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
               ) {
                 Surface(
-                  color = Color.White.copy(alpha = 0.16f),
-                  shape = RoundedCornerShape(20.dp),
+                  color = Color.White.copy(alpha = 0.18f),
+                  shape = RoundedCornerShape(14.dp),
                 ) {
-                  Text(
-                    text = "بِسْمِ اللَّهِ",
-                    fontFamily = ArabicFontFamily,
-                    fontSize = 15.sp,
-                    color = Color(0xFFFDE6A7),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
-                  )
+                  Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                  ) {
+                    Text(
+                      text = "بِسْمِ اللَّهِ",
+                      fontFamily = ArabicFontFamily,
+                      fontSize = 16.sp,
+                      color = Color(0xFFFDE6A7),
+                    )
+                    Text(
+                      text = "বিস্মিল্লা-হ্ • আল্লাহর নামে",
+                      style = MaterialTheme.typography.labelSmall,
+                      color = Color.White.copy(alpha = 0.9f),
+                    )
+                  }
                 }
                 IconButton(
                   onClick = onToggleTheme,
@@ -207,7 +217,7 @@ fun HomeScreen(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
               .weight(1f)
-              .clickable { onNavigateTab(AppTab.QAIDA, 0) },
+              .clickable { onNavigateTab(AppTab.LEARN, 0, 0) },
           )
           StatMiniCard(
             icon = Icons.Rounded.EmojiEvents,
@@ -216,7 +226,7 @@ fun HomeScreen(
             tint = MaterialTheme.colorScheme.secondary,
             modifier = Modifier
               .weight(1f)
-              .clickable { onNavigateTab(AppTab.QURAN, null) },
+              .clickable { onNavigateTab(AppTab.QURAN, null, null) },
           )
           StatMiniCard(
             icon = Icons.Rounded.Bookmark,
@@ -225,7 +235,7 @@ fun HomeScreen(
             tint = MaterialTheme.colorScheme.tertiary,
             modifier = Modifier
               .weight(1f)
-              .clickable { onNavigateTab(AppTab.QURAN, null) },
+              .clickable { onNavigateTab(AppTab.QURAN, null, null) },
           )
         }
       }
@@ -280,6 +290,11 @@ fun HomeScreen(
                 fontSize = 24.sp,
                 color = MaterialTheme.colorScheme.primary,
               )
+              Text(
+                text = lastSurah.sahihNameBn,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+              )
               Spacer(Modifier.height(6.dp))
               Surface(
                 color = MaterialTheme.colorScheme.primary,
@@ -322,26 +337,26 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             QuickActionTile(
-              title = "নূরানী কায়েদা",
-              subtitle = "২৯টি হরফ ও মাখরাজ",
-              icon = Icons.Rounded.RecordVoiceOver,
-              containerColor = MaterialTheme.colorScheme.secondaryContainer,
-              contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-              onClick = { onNavigateTab(AppTab.QAIDA, 0) },
+              title = "সহীহ নামাজ শিক্ষা",
+              subtitle = "ছালাতুর রাসূল (ছাঃ)",
+              icon = Icons.Rounded.Verified,
+              containerColor = MaterialTheme.colorScheme.primaryContainer,
+              contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+              onClick = { onNavigateTab(AppTab.NAMAZ, null, null) },
               modifier = Modifier
                 .weight(1f)
-                .testTag("home_qaida_card"),
+                .testTag("home_namaz_card"),
             )
             QuickActionTile(
-              title = "নামাজের সূরা",
-              subtitle = "সহিহ উচ্চারণ ও অর্থ",
-              icon = Icons.AutoMirrored.Rounded.MenuBook,
-              containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-              contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-              onClick = { onNavigateTab(AppTab.QURAN, null) },
+              title = "রমজান ও আযান",
+              subtitle = "সাহারি-ইফতার অ্যালার্ম",
+              icon = Icons.Rounded.NightsStay,
+              containerColor = MaterialTheme.colorScheme.secondaryContainer,
+              contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+              onClick = { onNavigateTab(AppTab.RAMADAN, null, null) },
               modifier = Modifier
                 .weight(1f)
-                .testTag("home_surah_card"),
+                .testTag("home_ramadan_card"),
             )
           }
           Row(
@@ -349,23 +364,50 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             QuickActionTile(
+              title = "নূরানী কায়েদা",
+              subtitle = "২৯টি হরফ ও মাখরাজ",
+              icon = Icons.Rounded.RecordVoiceOver,
+              containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+              contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+              onClick = { onNavigateTab(AppTab.LEARN, 0, 0) },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("home_qaida_card"),
+            )
+            QuickActionTile(
               title = "সহিহ বনাম ভুল",
               subtitle = "সাধারণ ভুল সংশোধন",
               icon = Icons.Rounded.Spellcheck,
               containerColor = semantic.successContainer,
               contentColor = semantic.onSuccessContainer,
-              onClick = { onNavigateTab(AppTab.QAIDA, 2) },
+              onClick = { onNavigateTab(AppTab.LEARN, 0, 2) },
               modifier = Modifier
                 .weight(1f)
                 .testTag("home_mistakes_card"),
             )
+          }
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
             QuickActionTile(
-              title = "মজার কুইজ",
+              title = "নামাজের সূরা",
+              subtitle = "সহিহ উচ্চারণ ও অর্থ",
+              icon = Icons.AutoMirrored.Rounded.MenuBook,
+              containerColor = MaterialTheme.colorScheme.surfaceVariant,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+              onClick = { onNavigateTab(AppTab.QURAN, null, null) },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("home_surah_card"),
+            )
+            QuickActionTile(
+              title = "তাজবীদ ও কুইজ",
               subtitle = "খেলে খেলে শিখুন",
               icon = Icons.Rounded.Quiz,
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
               contentColor = MaterialTheme.colorScheme.onSurface,
-              onClick = { onNavigateTab(AppTab.QUIZ, null) },
+              onClick = { onNavigateTab(AppTab.LEARN, 2, null) },
               modifier = Modifier
                 .weight(1f)
                 .testTag("home_quiz_card"),
@@ -386,6 +428,7 @@ fun HomeScreen(
           arabicText = "رَبِّ الْعَالَمِينَ",
           wrongBn = "রাব্বিল আলামিন",
           sahihBn = "রব্বিল 'আ-লামী-ন",
+          meaningBn = "সকল জগতের প্রতিপালক",
           reasonBn = "'র' হরফে জবর থাকায় মোটা করে 'রব্বিল' বলতে হয়। আর 'আলামীন' শব্দের শুরুতে আইন (ع) থাকায় গলার মাঝখান একটু চেপে উচ্চারণ করুন।",
           categoryBn = "অত্যন্ত গুরুত্বপূর্ণ",
         )
