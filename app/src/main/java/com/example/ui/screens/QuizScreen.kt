@@ -437,6 +437,22 @@ private fun ActiveQuizView(
               color = MaterialTheme.colorScheme.primary,
               textAlign = TextAlign.Center,
             )
+            if (selectedOption != null || q.category == QuizCategory.PRONUNCIATION) {
+              if (selectedOption != null) {
+                Text(
+                  text = "উচ্চারণ: ${q.displayPronunciationBn}",
+                  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                  color = MaterialTheme.colorScheme.onPrimaryContainer,
+                  textAlign = TextAlign.Center,
+                )
+              }
+              Text(
+                text = "অর্থ: ${q.displayMeaningBn}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+              )
+            }
           }
         }
 

@@ -90,6 +90,7 @@ class MainViewModel(private val app: Application) : AndroidViewModel(app) {
     QuranRepository.allSurahs.filter { surah ->
       val matchesCat = when (category) {
         SurahCategory.ALL -> true
+        SurahCategory.AMPARA -> surah.number >= 78
         SurahCategory.NAMAZ -> surah.isNamazEssential
         SurahCategory.PROTECTION -> surah.isProtection
         SurahCategory.BOOKMARKED -> surah.ayahs.any { "${it.surahNumber}:${it.ayahNumber}" in bookmarks }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,16 +26,15 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ArabicPhrase
+import com.example.data.NamazCategory
 import com.example.data.NamazRepository
 import com.example.data.NamazStep
 import com.example.data.RakatRow
@@ -56,8 +57,7 @@ import com.example.ui.theme.LocalSemanticColors
 
 @Composable
 fun NamazScreen(modifier: Modifier = Modifier) {
-  var selectedTab by remember { mutableIntStateOf(0) }
-  val tabs = listOf("নামাজ", "ওযূ", "যিকির", "রাকাত")
+  var selectedCategory by remember { mutableStateOf(NamazCategory.SALAH) }
 
   Box(
     modifier = modifier.fillMaxSize(),
@@ -68,7 +68,7 @@ fun NamazScreen(modifier: Modifier = Modifier) {
         .fillMaxSize()
         .widthIn(max = 700.dp),
     ) {
-      // Source Attribution Banner
+      // Compact Source Banner
       Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth(),
@@ -91,45 +91,82 @@ fun NamazScreen(modifier: Modifier = Modifier) {
               color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-              text = "ড. মুহাম্মাদ আসাদুল্লাহ আল-গালিব অনুসৃত • কেবল কোরআন, সহীহ বুখারী ও মুসলিম",
+              text = "রেফারেন্স: কোরআন, সহীহ বুখারী ও সহীহ মুসলিম",
               style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f),
+              color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
             )
           }
         }
       }
 
-      PrimaryTabRow(
-        selectedTabIndex = selectedTab,
-        containerColor = MaterialTheme.colorScheme.surface,
+      // Scrollable Category Selector Chips
+      Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
       ) {
-        tabs.forEachIndexed { index, title ->
-          Tab(
-            selected = selectedTab == index,
-            onClick = { selectedTab = index },
-            text = { Text(text = title, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
-            modifier = Modifier.testTag("namaz_tab_$index"),
-          )
+        LazyRow(
+          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          items(NamazCategory.entries) { category ->
+            FilterChip(
+              selected = selectedCategory == category,
+              onClick = { selectedCategory = category },
+              label = {
+                Text(
+                  text = category.labelBn,
+                  style = MaterialTheme.typography.labelLarge,
+                  maxLines = 1,
+                )
+              },
+              colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+              ),
+              modifier = Modifier.testTag("namaz_cat_${category.name.lowercase()}"),
+            )
+          }
         }
       }
 
-      when (selectedTab) {
-        0 -> NamazStepsList(
-          headerTitle = "ধাপে ধাপে সহীহ ছালাত আদায়ের পদ্ধতি",
-          headerSubtitle = "তাকবীরে তাহরীমা থেকে সালাম ফিরানো পর্যন্ত প্রতিটি দোয়ার সহিহ বাংলা উচ্চারণ, অর্থ ও হাদিসের রেফারেন্স:",
+      when (selectedCategory) {
+        NamazCategory.SALAH -> NamazStepsList(
+          headerTitle = "ধাপে ধাপে ফরজ ও সুন্নাত নামাজ",
+          headerSubtitle = "তাকবীরে তাহরীমা থেকে সালাম পর্যন্ত প্রতিটি ধাপের সহিহ উচ্চারণ, অর্থ ও হাদিসের রেফারেন্স:",
           steps = NamazRepository.salahSteps,
         )
-        1 -> NamazStepsList(
-          headerTitle = "সহীহ ওযূ করার পূর্ণাঙ্গ পদ্ধতি",
-          headerSubtitle = "কোরআন ও সহীহ বুখারী-মুসলিম অনুযায়ী পবিত্রতা অর্জনের সহজ ধাপ:",
+        NamazCategory.WITR -> NamazStepsList(
+          headerTitle = "বিতর নামাজ (১, ৩, ৫, ৭ বা ৯ রাকাত)",
+          headerSubtitle = "রাতের শেষ বেজোড় নামাজের পূর্ণাঙ্গ পদ্ধতি, সূরা পাঠ ও দোয়া কুনূত:",
+          steps = NamazRepository.witrSteps,
+        )
+        NamazCategory.TAHAJJUD -> NamazStepsList(
+          headerTitle = "তাহাজ্জুদ ও তারাবীহ (কিয়ামুল লাইল)",
+          headerSubtitle = "২+২ করে ৮ রাকাত ও ৩ বিতরসহ মোট ১১ রাকাত আদায়ের সহীহ নিয়ম ও দোয়া:",
+          steps = NamazRepository.tahajjudSteps,
+        )
+        NamazCategory.JANAZAH -> NamazStepsList(
+          headerTitle = "জানাজা নামাজের পূর্ণাঙ্গ নিয়ম",
+          headerSubtitle = "৪ তাকবীর, সূরা ফাতিহা, দরূদ ইব্রাহীম ও মাইয়্যিতের জন্য খাস দোয়া:",
+          steps = NamazRepository.janazahSteps,
+        )
+        NamazCategory.SPECIAL -> NamazStepsList(
+          headerTitle = "জুমু‘আ, দুই ঈদ, চাশত ও সফরের কসর",
+          headerSubtitle = "বিশেষ নামাজসমূহ ও মুসাফির অবস্থার সংক্ষিপ্ত ছালাতের বিধান:",
+          steps = NamazRepository.specialSalahSteps,
+        )
+        NamazCategory.WUDU -> NamazStepsList(
+          headerTitle = "সহীহ ওযূ ও তায়াম্মুমের পদ্ধতি",
+          headerSubtitle = "কোরআন, সহীহ বুখারী ও মুসলিম অনুযায়ী পবিত্রতা অর্জনের সহজ ধাপ:",
           steps = NamazRepository.wuduSteps,
         )
-        2 -> NamazStepsList(
-          headerTitle = "নামাজ পরবর্তী সহীহ যিকির ও দোয়া",
-          headerSubtitle = "সালাম ফিরানোর পর নবী (ছাঃ) যেসব যিকির ও তাসবীহ নিয়মিত পড়তেন:",
+        NamazCategory.ADHKAR -> NamazStepsList(
+          headerTitle = "সালাম পরবর্তী সহীহ যিকির ও দোয়া",
+          headerSubtitle = "ফরজ নামাজের পর নবী (ছাঃ) যেসব যিকির ও তাসবীহ নিয়মিত পড়তেন:",
           steps = NamazRepository.postSalahAdhkar,
         )
-        else -> RakatAndRulesTab()
+        NamazCategory.RAKAT -> RakatAndRulesTab()
       }
     }
   }
@@ -171,7 +208,7 @@ private fun NamazStepsList(
 
 @Composable
 private fun NamazStepCard(step: NamazStep) {
-  var expanded by remember { mutableStateOf(step.stepNumber <= 2) }
+  var expanded by remember(step.category, step.stepNumber) { mutableStateOf(step.stepNumber <= 2) }
   val semantic = LocalSemanticColors.current
 
   Surface(
@@ -356,12 +393,12 @@ private fun RakatAndRulesTab() {
   ) {
     item {
       Text(
-        text = "পাঁচ ওয়াক্ত ও বিতর নামাজের রাকাত ছক",
+        text = "সকল নামাজের রাকাত ও তাকবীর ছক",
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onBackground,
       )
       Text(
-        text = "সহীহ বুখারী ও মুসলিমের হাদিস অনুসারে সুন্নাতে মুয়াক্কাদা ও ফরজ রাকাত:",
+        text = "কোরআন, সহীহ বুখারী ও মুসলিম অনুসারে পাঁচ ওয়াক্ত, বিতর, তাহাজ্জুদ, জুমু‘আ, ঈদ ও জানাজা:",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -445,16 +482,16 @@ private fun RakatCard(row: RakatRow) {
         }
       }
       Text(
-        text = "ফরজের আগে: ${row.beforeSunnahBn}",
+        text = "আগে: ${row.beforeSunnahBn}",
         style = MaterialTheme.typography.bodySmall,
       )
       Text(
-        text = "ফরজ: ${row.fardBn}",
+        text = "মূল / ফরজ: ${row.fardBn}",
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
         color = MaterialTheme.colorScheme.onSurface,
       )
       Text(
-        text = "ফরজের পরে: ${row.afterSunnahBn}",
+        text = "পরে: ${row.afterSunnahBn}",
         style = MaterialTheme.typography.bodySmall,
       )
       Text(

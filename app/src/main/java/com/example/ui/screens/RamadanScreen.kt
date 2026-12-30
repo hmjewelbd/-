@@ -89,7 +89,7 @@ fun RamadanScreen(
   val todayTimes = remember(city) { PrayerTimeCalculator.getTodayTimes(city) }
   var schedule by remember(city) { mutableStateOf(PrayerTimeCalculator.generateOfflineRamadanSchedule(city)) }
   var isSyncing by remember { mutableStateOf(false) }
-  var syncStatusBn by remember { mutableStateOf("অফলাইন জ্যোতির্বিদ্যা হিসাব সক্রিয় (ইন্টারনেটে আরও সিঙ্ক হয়)") }
+  var syncStatusBn by remember { mutableStateOf("${city.nameBn} • ইসলামিক ফাউন্ডেশন পদ্ধতি") }
   var isAzanCached by remember { mutableStateOf(AzanAlarmScheduler.hasCachedAzan(context)) }
   var isCachingAzan by remember { mutableStateOf(false) }
   var isTestingAzan by remember { mutableStateOf(false) }
@@ -512,7 +512,7 @@ fun RamadanScreen(
             )
           }
           NamazArabicPhraseCard(phrase = RamadanRepository.iftarStartPhrase)
-          NamazArabicPhraseCard(phrase = RamadanRepository.iftarCompleteDua)
+          NamazArabicPhraseCard(phrase = RamadanRepository.iftarEndPhrase)
         }
       }
 

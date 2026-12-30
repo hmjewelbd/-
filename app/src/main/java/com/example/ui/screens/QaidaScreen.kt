@@ -300,14 +300,21 @@ private fun LettersGridTab(
             Text(
               text = letter.symbol,
               fontFamily = ArabicFontFamily,
-              fontSize = 38.sp,
-              lineHeight = 46.sp,
+              fontSize = 34.sp,
+              lineHeight = 42.sp,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
               text = letter.nameBn,
               style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
               color = MaterialTheme.colorScheme.primary,
+              textAlign = TextAlign.Center,
+              maxLines = 1,
+            )
+            Text(
+              text = letter.sahihSoundBn,
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
               maxLines = 1,
             )
@@ -487,25 +494,24 @@ private fun LetterDetailSheet(
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Row(
+        Column(
           modifier = Modifier
             .fillMaxWidth()
             .padding(12.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Column {
-            Text("কোরআনের উদাহরণ", style = MaterialTheme.typography.labelSmall)
-            Text(
-              text = "${letter.exampleWordBn} (${letter.exampleMeaningBn})",
-              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            )
-          }
+          Text("কোরআনের উদাহরণ", style = MaterialTheme.typography.labelSmall)
           Text(
             text = letter.exampleWordAr,
             fontFamily = ArabicFontFamily,
             fontSize = 28.sp,
             color = MaterialTheme.colorScheme.primary,
+          )
+          Text(
+            text = "উচ্চারণ: ${letter.exampleWordBn} • অর্থ: ${letter.exampleMeaningBn}",
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            textAlign = TextAlign.Center,
           )
         }
       }
@@ -619,30 +625,34 @@ private fun HarakatCard(lesson: HarakatLesson) {
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
-        Row(
+        Column(
           modifier = Modifier
             .fillMaxWidth()
             .padding(12.dp),
-          horizontalArrangement = Arrangement.SpaceBetween,
-          verticalAlignment = Alignment.CenterVertically,
+          verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "✅ সঠিক: ${lesson.exampleSahihBn}",
-              style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-              color = semantic.success,
-            )
-            Text(
-              text = "❌ ভুল: ${lesson.wrongReadBn}",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.error,
-            )
-          }
           Text(
             text = lesson.exampleAr,
             fontFamily = ArabicFontFamily,
-            fontSize = 24.sp,
+            fontSize = 26.sp,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth(),
+          )
+          Text(
+            text = "✅ সহিহ উচ্চারণ: ${lesson.exampleSahihBn}",
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+            color = semantic.success,
+          )
+          Text(
+            text = "অর্থ: ${lesson.exampleMeaningBn}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+          Text(
+            text = "❌ ভুল: ${lesson.wrongReadBn}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
           )
         }
       }

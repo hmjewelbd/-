@@ -134,8 +134,8 @@ private fun TajweedRuleCard(rule: TajweedRule) {
         )
       }
 
-      Box(
-        contentAlignment = Alignment.Center,
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(14.dp))
@@ -147,6 +147,12 @@ private fun TajweedRuleCard(rule: TajweedRule) {
           fontFamily = ArabicFontFamily,
           fontSize = 22.sp,
           color = MaterialTheme.colorScheme.primary,
+          textAlign = TextAlign.Center,
+        )
+        Text(
+          text = rule.lettersPreviewBn,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onPrimaryContainer,
           textAlign = TextAlign.Center,
         )
       }
@@ -173,36 +179,34 @@ private fun TajweedRuleCard(rule: TajweedRule) {
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
             modifier = Modifier.fillMaxWidth(),
           ) {
-            Row(
+            Column(
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically,
+              verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = "উচ্চারণ: ${example.sahihBn}",
-                  style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                  color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                  text = "অর্থ: ${example.meaningBn}",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                  text = example.noteBn,
-                  style = MaterialTheme.typography.labelSmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
               Text(
                 text = example.arabic,
                 fontFamily = ArabicFontFamily,
                 fontSize = 24.sp,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Text(
+                text = "উচ্চারণ: ${example.sahihBn}",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = "অর্থ: ${example.meaningBn}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Text(
+                text = example.noteBn,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
               )
             }
           }

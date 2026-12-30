@@ -2,6 +2,7 @@ package com.example.data
 
 enum class SurahCategory(val labelBn: String) {
   ALL("সব সূরা"),
+  AMPARA("আমপারা (৩০ পারা)"),
   NAMAZ("নামাজের সূরা"),
   PROTECTION("সুরক্ষা ও দোয়া"),
   BOOKMARKED("বুকমার্ক"),
@@ -68,6 +69,7 @@ data class HarakatLesson(
   val shortRuleBn: String,
   val exampleAr: String,
   val exampleSahihBn: String,
+  val exampleMeaningBn: String,
   val wrongReadBn: String,
   val explanationBn: String,
 )
@@ -89,6 +91,7 @@ data class TajweedRule(
   val arabicTitleMeaningBn: String,
   val subtitleBn: String,
   val lettersPreview: String,
+  val lettersPreviewBn: String,
   val explanationBn: String,
   val examples: List<TajweedExample>,
   val tagBn: String,
@@ -112,6 +115,8 @@ data class QuizQuestion(
   val category: QuizCategory,
   val promptBn: String,
   val displayArabic: String,
+  val displayPronunciationBn: String,
+  val displayMeaningBn: String,
   val options: List<String>,
   val correctIndex: Int,
   val explanationBn: String,

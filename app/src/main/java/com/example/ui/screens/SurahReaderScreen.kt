@@ -277,19 +277,35 @@ fun SurahReaderScreen(
           text = "আরবি অক্ষরের আকার পরিবর্তন করুন",
           style = MaterialTheme.typography.titleLarge,
         )
-        Text(
-          text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
-          fontFamily = ArabicFontFamily,
-          fontSize = (26 * userPrefs.arabicFontScale).sp,
-          lineHeight = (44 * userPrefs.arabicFontScale).sp,
-          color = MaterialTheme.colorScheme.primary,
-          textAlign = TextAlign.Center,
+        Column(
+          horizontalAlignment = Alignment.CenterHorizontally,
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
             .padding(12.dp),
-        )
+        ) {
+          Text(
+            text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+            fontFamily = ArabicFontFamily,
+            fontSize = (26 * userPrefs.arabicFontScale).sp,
+            lineHeight = (44 * userPrefs.arabicFontScale).sp,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+          )
+          Text(
+            text = "উচ্চারণ: বিস্মিল্লা-হির রহ্‌মা-নির রহী-ম",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+          )
+          Text(
+            text = "অর্থ: পরম করুণাময়, অসীম দয়ালু আল্লাহর নামে",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+          )
+        }
         Slider(
           value = userPrefs.arabicFontScale,
           onValueChange = onFontScaleChange,

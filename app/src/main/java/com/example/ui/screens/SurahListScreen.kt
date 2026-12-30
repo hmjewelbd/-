@@ -88,12 +88,12 @@ fun SurahListScreen(
       ) {
         Column(modifier = Modifier.weight(1f)) {
           Text(
-            text = "সূরা সমূহ",
+            text = "সূরা ও আমপারা",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
           )
           Text(
-            text = "সহিহ বাংলা উচ্চারণ ও অর্থসহ নামাজের জরুরি সূরা",
+            text = "আমপারার ৩০টি সূরাসহ সহিহ বাংলা উচ্চারণ ও অর্থ",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )

@@ -49,19 +49,12 @@ object RamadanRepository {
 
   fun getCity(id: String): BangladeshCity = cities.firstOrNull { it.id == id } ?: cities.first()
 
-  // Verified authentic Duas for Ramadan with Sahih Bengali pronunciation & meaning
-  val iftarStartPhrase = ArabicPhrase(
-    arabic = "بِسْمِ اللَّهِ",
-    sahihPronunciationBn = "বিস্মিল্লা-হ্",
-    meaningBn = "আল্লাহর নামে (ইফতার শুরু করছি)।",
-    reference = "সহীহ বুখারী ৫৩৭৬ • সহীহ মুসলিম ২০২২",
-  )
-
-  val iftarCompleteDua = ArabicPhrase(
-    arabic = "ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ",
-    sahihPronunciationBn = "যাহাবায্‌ জ্বামা-উ ওয়াব্‌তাল্লাতিল ‘উরূ-ক্বু ওয়া ছাবাতাল আজ্‌রু ইন শা~~~আল্লা-হ্",
-    meaningBn = "পিপাসা দূর হলো, শিরা-উপশিরা সিক্ত হলো এবং ইনশাআল্লাহ প্রতিদান নিশ্চিত হলো।",
-    reference = "আবু দাঊদ ২৩৫৭ (হাসান সহীহ) — ইফতার করার পর পড়ুন",
+  // Strictly verified from Quran, Sahih Bukhari & Sahih Muslim only
+  val quranFastingVerse = ArabicPhrase(
+    arabic = "يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ",
+    sahihPronunciationBn = "ইয়া~~~ আইয়্যুহাল্লাযী-না আ-মানূ- কুতিবা ‘আলাইকুমুস্ব্‌-স্বিয়া-ম",
+    meaningBn = "হে ঈমানদারগণ! তোমাদের উপর রোযা ফরজ করা হয়েছে।",
+    reference = "সূরা আল-বাকারাহ ২:১৮৩",
   )
 
   val sehriReminderPhrase = ArabicPhrase(
@@ -71,15 +64,22 @@ object RamadanRepository {
     reference = "সহীহ বুখারী ১৯২৩ • সহীহ মুসলিম ১০৯৫",
   )
 
-  val quranFastingVerse = ArabicPhrase(
-    arabic = "يَا أَيُّهَا الَّذِينَ آمَنُوا كُتِبَ عَلَيْكُمُ الصِّيَامُ",
-    sahihPronunciationBn = "ইয়া~~~ আইয়্যুহাল্লাযী-না আ-মানূ- কুতিবা ‘আলাইকুমুস্ব্‌-স্বিয়া-ম",
-    meaningBn = "হে ঈমানদারগণ! তোমাদের উপর রোযা ফরজ করা হয়েছে।",
-    reference = "সূরা আল-বাকারাহ ২:১৮৩",
+  val iftarStartPhrase = ArabicPhrase(
+    arabic = "بِسْمِ اللَّهِ",
+    sahihPronunciationBn = "বিস্মিল্লা-হ্",
+    meaningBn = "আল্লাহর নামে (ইফতার শুরু করছি)।",
+    reference = "সহীহ বুখারী ৫৩৭৬ • সহীহ মুসলিম ২০২২",
+  )
+
+  val iftarEndPhrase = ArabicPhrase(
+    arabic = "الْحَمْدُ لِلَّهِ",
+    sahihPronunciationBn = "আল্‌হামদু লিল্লা-হ্",
+    meaningBn = "সমস্ত প্রশংসা আল্লাহর জন্য (ইফতার শেষে)।",
+    reference = "সহীহ বুখারী ৫৪৫৮ • সহীহ মুসলিম ২৭৩৪",
   )
 
   const val sehriNiyatNoteBn =
-    "রোযার নিয়ত অন্তরের সংকল্প—কোনো নির্দিষ্ট আরবি বাক্য মুখে পড়া বাধ্যতামূলক নয়। সাহারির জন্য জেগে ওঠা বা মনে মনে আগামীকাল রোযা রাখার ইচ্ছা করাই যথেষ্ট (সহীহ বুখারী ১)।"
+    "রোযার নিয়ত অন্তরের সংকল্প; কোনো নির্দিষ্ট আরবি বাক্য মুখে পড়া প্রমাণিত নয় (সহীহ বুখারী ১)।"
 
   const val AZAN_AUDIO_URL = "https://cdn.aladhan.com/audio/adhans/a1.mp3"
 }

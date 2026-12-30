@@ -338,7 +338,7 @@ fun HomeScreen(
           ) {
             QuickActionTile(
               title = "সহীহ নামাজ শিক্ষা",
-              subtitle = "ছালাতুর রাসূল (ছাঃ)",
+              subtitle = "ফরজ, বিতর, তাহাজ্জুদ ও জানাজা",
               icon = Icons.Rounded.Verified,
               containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -391,8 +391,8 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             QuickActionTile(
-              title = "নামাজের সূরা",
-              subtitle = "সহিহ উচ্চারণ ও অর্থ",
+              title = "কোরআন ও আমপারা",
+              subtitle = "আমপারার ৩০টি সূরাসহ",
               icon = Icons.AutoMirrored.Rounded.MenuBook,
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
               contentColor = MaterialTheme.colorScheme.onSurface,
